@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Request Checklist</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body{background:#fff;color:#111827;font-family:Arial,sans-serif;margin:0;padding:40px 20px;display:flex;flex-direction:column;align-items:center}
+.main-title{color:rgb(214,64,0);font-size:32px;font-weight:bold;margin-bottom:10px;text-align:center}
+.sheet-link{font-size:13px;color:#6b7280;margin-bottom:30px;text-align:center}
+.sheet-link a{color:#2563eb;text-decoration:underline}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:30px;width:100%;max-width:800px;box-shadow:0 4px 10px rgba(0,0,0,.05)}
+.screen{display:none}.screen.active{display:block}
+h3{font-size:20px;margin:0 0 10px}
+label{display:block;font-weight:bold;margin-bottom:8px;font-size:14px;color:#374151}
+select{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:6px;font-size:16px;background:#f9fafb;cursor:pointer;box-sizing:border-box;margin-bottom:18px}
+select:disabled{background:#f3f4f6;cursor:not-allowed;opacity:.6}
+.btn{padding:10px 16px;border-radius:6px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.btn:hover{background:#f3f4f6}
+.btn-primary{background:#2563eb;color:#fff;border:none;width:100%;justify-content:center;padding:14px;font-size:16px;margin-top:10px}
+.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;margin-bottom:20px;font-size:13px;color:#1e40af}
+.selection-path{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;margin-bottom:20px;font-size:13px;color:#166534;line-height:1.8}
+.selection-path strong{color:#15803d}
+.checklist-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid #e5e7eb;padding-bottom:15px;flex-wrap:wrap;gap:10px}
+.badge{display:inline-block;background:#eff6ff;color:#1e40af;padding:6px 12px;border-radius:20px;font-size:13px;font-weight:bold;margin-bottom:20px}
+.accordion{border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden}
+.accordion-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#f9fafb;cursor:pointer;user-select:none;transition:background .2s}
+.accordion-header:hover{background:#f3f4f6}
+.accordion-title{font-size:15px;font-weight:bold;color:rgb(214,64,0);display:flex;align-items:center;gap:10px}
+.accordion-count{background:rgb(214,64,0);color:#fff;font-size:12px;padding:2px 8px;border-radius:12px;font-weight:bold}
+.accordion-arrow{font-size:14px;color:#6b7280;transition:transform .2s}
+.accordion.open .accordion-arrow{transform:rotate(180deg)}
+.accordion-body{display:none;padding:10px 16px 16px;background:#fff}
+.accordion.open .accordion-body{display:block}
+.progress-bar-bg{background:#e5e7eb;height:10px;border-radius:5px;margin-bottom:20px;overflow:hidden}
+.progress-bar-fill{background:rgb(214,64,0);height:100%;width:0%;transition:width .3s}
+.checklist-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff;line-height:1.5;font-size:14px;transition:background .2s}
+.checklist-item:last-child{margin-bottom:0}
+.checklist-item:hover{background:#f9fafb}
+.checklist-item.completed{background:#f0fdf4}
+.checklist-item.completed .item-text{text-decoration:line-through;color:#6b7280}
+.icon{font-size:20px;min-width:24px;text-align:center;padding-top:2px}
+.alert{padding:12px;border-radius:6px;margin-bottom:20px;font-size:14px;display:none}
+.alert-error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.alert-success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.loading{text-align:center;padding:40px;font-size:16px;color:rgb(214,64,0);font-weight:bold}
+.search-box{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;margin-bottom:15px;box-sizing:border-box}
+.expand-bar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px}
+.expand-bar button{font-size:12px;padding:4px 10px;border-radius:4px;border:1px solid #d1d5db;background:#fff;cursor:pointer}
+.expand-bar button:hover{background:#f3f4f6}
+</style>
+</head>
+<body>
+
+<h1 class="main-title">Smart Request Checklist</h1>
+
+<div class="sheet-link">
+    Data Source:
+    <a href="https://docs.google.com/spreadsheets/d/1r4dikRH5pgB_XJ1vXm2349RSZvH8rrC7eYd943VWc1s/edit?usp=sharing" target="_blank">
+        Request_Checklist_AI_Agent.xlsx
+    </a>
+</div>
+
+<div class="card">
+    <div id="global-alert" class="alert alert-error"></div>
+
+    <div id="page-select" class="screen active">
+        <h3 id="page-title">Select Request Type</h3>
+        <div id="info-box" class="info-box"></div>
+
+        <label for="request-type">Request Type</label>
+        <select id="request-type">
+            <option value="">-- Select Request Type --</option>
+        </select>
+
+        <div id="segment-wrap" style="display:none">
+            <label for="segment-select">Segment</label>
+            <select id="segment-select">
+                <option value="">-- Select Segment --</option>
+            </select>
+        </div>
+
+        <div id="product-wrap" style="display:none">
+            <label for="product-select">Product</label>
+            <select id="product-select">
+                <option value="">-- Select Product --</option>
+            </select>
+        </div>
+
+        <div id="region-wrap" style="display:none">
+            <label for="region-select">Region</label>
+            <select id="region-select">
+                <option value="">-- Select Region --</option>
+            </select>
+        </div>
+
+        <div id="leadload-wrap" style="display:none">
+            <label for="leadload-select">Lead Load Type</label>
+            <select id="leadload-select">
+                <option value="">-- Select Lead Load Type --</option>
+            </select>
+        </div>
+
+        <div id="landingpage-wrap" style="display:none">
+            <label for="landingpage-select">Page Type</label>
+            <select id="landingpage-select">
+                <option value="">-- Select Page Type --</option>
+            </select>
+        </div>
+
+        <div id="webformtype-wrap" style="display:none">
+            <label for="webformtype-select">Web Form Type</label>
+            <select id="webformtype-select">
+                <option value="">-- Select Web Form Type --</option>
+            </select>
+        </div>
+
+        <div id="formtype-wrap" style="display:none">
+            <label for="formtype-select">Form Type</label>
+            <select id="formtype-select">
+                <option value="">-- Select Form Type --</option>
+            </select>
+        </div>
+
+        <button id="btn-generate" class="btn btn-primary" style="display:none" onclick="generateChecklist()">
+            Generate Checklist
+        </button>
+    </div>
+
+    <div id="page-loading" class="screen">
+        <div class="loading" id="loading-text">Loading...</div>
+    </div>
+
+    <div id="page-checklist" class="screen">
+        <div class="checklist-header">
+            <h3 style="margin:0">Request Checklist</h3>
+            <div style="display:flex;gap:10px">
+                <button class="btn" onclick="goToFirstPage()">Reset</button>
+                <button class="btn" onclick="exportChecklist()">Export</button>
+            </div>
+        </div>
+
+        <div id="selection-path" class="selection-path"></div>
+        <div><span class="badge" id="item-count"></span></div>
+
+        <div style="margin-bottom:10px;font-size:14px">
+            <span id="progress-text">Progress: 0 of 0</span>
+            <span id="progress-pct" style="float:right;font-weight:bold">0%</span>
+        </div>
+
+        <div class="progress-bar-bg">
+            <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+
+        <input type="text" class="search-box" id="search-box" placeholder="Search items..." oninput="searchItems()">
+
+        <div class="expand-bar">
+            <button onclick="toggleAccordions(true)">Expand All</button>
+            <button onclick="toggleAccordions(false)">Collapse All</button>
+        </div>
+
+        <div id="accordion-container"></div>
+
+        <div id="success-msg" class="alert alert-success" style="display:none">
+            All items completed! ✓
+        </div>
+
+        <button class="btn" onclick="goToFirstPage()" style="width:100%;justify-content:center;margin-top:15px">
+            ← Select a Different Request Type
+        </button>
+    </div>
+</div>
+
+<script>
+/* =====================================================
+   CONFIGURATION
+   ===================================================== */
+
+var SHEET_ID = "1r4dikRH5pgB_XJ1vXm2349RSZvH8rrC7eYd943VWc1s";
+
+var TABS = [
+    { name: "SEM & SES",               gid: "57282695" },
+    { name: "Lead load",               gid: "170080411" },
+    { name: "Web form creation",       gid: "1590309645" },
+    { name: "Web form validation",     gid: "393227265" },
+    { name: "Landing page creation",   gid: "1692540306" },
+    { name: "Form creation (webinar)", gid: "1935730735" }
+];
+
+var FILTER_NAMES = [
+    "segment",
+    "product",
+    "region",
+    "lead load",
+    "lead load type",
+    "page type",
+    "landing page creation",
+    "landing page",
+    "landing page type",
+    "web form type",
+    "form type"
+];
+
+var DROPDOWN_MAP = {
+    "segment"               : { wrap: "segment-wrap",      sel: "segment-select"      },
+    "product"               : { wrap: "product-wrap",      sel: "product-select"      },
+    "region"                : { wrap: "region-wrap",       sel: "region-select"       },
+
+    "lead load"             : { wrap: "leadload-wrap",     sel: "leadload-select"     },
+    "lead load type"        : { wrap: "leadload-wrap",     sel: "leadload-select"     },
+
+    "page type"             : { wrap: "landingpage-wrap",  sel: "landingpage-select"  },
+    "landing page creation" : { wrap: "landingpage-wrap",  sel: "landingpage-select"  },
+    "landing page"          : { wrap: "landingpage-wrap",  sel: "landingpage-select"  },
+    "landing page type"     : { wrap: "landingpage-wrap",  sel: "landingpage-select"  },
+
+    "web form type"         : { wrap: "webformtype-wrap",  sel: "webformtype-select"  },
+    "form type"             : { wrap: "formtype-wrap",     sel: "formtype-select"     }
+};
+
+/* =====================================================
+   STATE
+   ===================================================== */
+
+var currentRows      = [];
+var currentColumns   = [];
+var filterCols       = [];
+var checklistCols    = [];
+var selectedFilters  = {};
+var currentChecklist = [];
+var currentType      = "";
+var searchText       = "";
+var accordionState   = {};
+
+/* =====================================================
+   FALLBACK DATA
+   ===================================================== */
+
+var FALLBACK = {};
+
+FALLBACK["SEM & SES"] = {
+    columns: ["Segment","Product","Region","Canvas","Emails","Segment count"],
+    rows: [
+        {
+            "Segment":"TAP",
+            "Product":"Confirmation",
+            "Region":"AEM",
+            "Canvas":"1. Validate the request data\n2. Create the canvas\n   -> Template:\n      - For SEM: TAP-SEM Template-2025\n      - For SES: TAP-SES Template-2025\n   -> Include seedlist flow in canvas\n   -> Add Email_Archive_Seedlist_2026_ALL_Campaigns, GCC_Hyd_seedlist_2023 & AEM Region - Validity Seedlist\n   -> For confirmation product: add seed lists given in the request\n   -> Always select 'the day campaign is activated'\n3. Add the end date of the campaign in campaign settings",
+            "Emails":"If stensul:\nCheck header & footer, sender address, reply-to-address and Virtual MT\nTrack all manage links in Actions\nDo litmus test, send test email to marketer and get approval\n\nIf not stensul:\nSelect appropriate header & footer, sender address, reply-to-address and Virtual MT\nDo litmus testing, send test email & proofs to marketer",
+            "Segment count":"Use TAP master Template new August 2024\nTake approval on segment count from marketer\nFor confirmation product: No need to create segment\nAdd segments provided in request to canvas itself"
+        },
+        {
+            "Segment":"TAP",
+            "Product":"Confirmation",
+            "Region":"US, Canada",
+            "Canvas":"1. Validate the request data\n2. Create the canvas\n   -> Template:\n      - For SEM: TAP-SEM Template-2025\n      - For SES: TAP-SES Template-2025\n   -> Include seedlist flow in canvas\n   -> For US Region: Demand Gen US Canada - Validity Seedlist\n   -> For confirmation product: add seed lists given in the request\n   -> Always click 'the day campaign is activated'\n3. Add the end date of the campaign",
+            "Emails":"If stensul:\nCheck header & footer, sender address, reply-to-address and Virtual MT\nTrack all manage links in Actions\nDo litmus test, send test email to marketer\n\nIf not stensul:\nSelect appropriate header & footer\nDo litmus testing, send test email & proofs",
+            "Segment count":"Use TAP master Template new August 2024\nTake approval on segment count from marketer\nFor confirmation product: No need to create segment\nAdd segments provided in request to canvas itself"
+        }
+    ]
+};
+
+FALLBACK["Lead load"] = {
+    columns: ["Lead Load", "Checklist"],
+    rows: [
+        {
+            "Lead Load":"Nurture List Load",
+            "Checklist":"1. Open the marketer's sheet and validate all details against the standard template.\n2. Check whether all mandatory columns are available.\n3. Validate email addresses and required identifiers.\n4. Check for duplicate records.\n5. Confirm the final count with the marketer.\n6. Load the list as per the approved process.\n7. Share completion confirmation with the requester."
+        },
+        {
+            "Lead Load":"Fast Track GSI",
+            "Checklist":"1. Validate the Fast Track GSI request details.\n2. Confirm the source file is available and accessible.\n3. Check all required fields are populated.\n4. Validate campaign or program details.\n5. Check for duplicate or invalid records.\n6. Complete the lead load process.\n7. Confirm successful completion to the requester."
+        },
+        {
+            "Lead Load":"Corp-TAAP-Legal",
+            "Checklist":"1. Validate the Corp-TAAP-Legal request details.\n2. Confirm the provided file follows the required template.\n3. Check mandatory fields and legal-specific information.\n4. Validate lead/contact details.\n5. Confirm the final segment/list count.\n6. Complete the lead load activity.\n7. Notify the requester after completion."
+        },
+        {
+            "Lead Load":"Pagero",
+            "Checklist":"1. Validate the Pagero request details.\n2. Check the input file and required fields.\n3. Validate email/contact information.\n4. Check for duplicates and invalid records.\n5. Confirm the final count before loading.\n6. Complete the lead load.\n7. Send confirmation to the requester."
+        },
+        {
+            "Lead Load":"Confirmation",
+            "Checklist":"1. Validate the confirmation request data.\n2. Check the submitted file or sheet for required details.\n3. Confirm all mandatory fields are completed.\n4. Validate the final list count.\n5. Complete the lead load as per the request.\n6. Share confirmation and count details with the requester."
+        }
+    ]
+};
+
+FALLBACK["Web form creation"] = {
+    columns: ["Web Form Type", "Checklist", "Screenshot URLs"],
+    rows: [
+        {
+            "Web Form Type":"Flex Form",
+            "Checklist":"1. Verify the form name and campaign details from the request.\n2. Check all required fields are present.\n3. Validate field mapping to the correct database columns.\n4. Ensure privacy policy / consent checkbox is included.\n5. Configure the thank-you page or redirect URL.\n6. Set up the auto-responder confirmation email.\n7. Test the form submission end to end.\n8. Send the form URL and test confirmation to the marketer for approval.\n\nHidden SFDC Marketing Asset name : marketing_asset_name :\nHidden SFDC Response Type : SFDCResponseType :\nHidden Tracking Code : Tracking_Code :\nHidden Last SFDC Campaign ID : SFDCCampaignID :\nHidden Product/Solution of Interest : SFDCProductSolutionOfInterest :\nHidden SFDC Lead Description Field: SFDCLeadDescriptionLarge:\nHidden SFDC Source : SFDCSource : Website\nHidden SFDC Source Type : SFDCSourceType : Form submit\nHidden SFDC Source Desc : SFDCSourceDesc :\nHtml form name: form HTML Name\n\nRequest link\nTemplate used:",
+            "Screenshot URLs":"https://drive.google.com/file/d/1AfiLkC5N1wz8dCBdwyhA4UOoGHOuHUPv/view?usp=sharing"
+        },
+        {
+            "Web Form Type":"Custom Form",
+            "Checklist":"1. Verify the form name and campaign details from the request.\n2. Check all required fields are present.\n3. Validate field mapping to the correct database columns.\n4. Ensure privacy policy / consent checkbox is included.\n5. Configure the thank-you page or redirect URL.\n6. Set up the auto-responder confirmation email.\n7. Test the form submission end to end.\n8. Send the form URL and test confirmation to the marketer for approval.\n\nHidden SFDC Marketing Asset name : marketing_asset_name :\nHidden SFDC Response Type : SFDCResponseType :\nHidden Tracking Code : Tracking_Code :\nHidden Last SFDC Campaign ID : SFDCCampaignID :\nHidden Product/Solution of Interest : SFDCProductSolutionOfInterest :\nHidden SFDC Lead Description Field: SFDCLeadDescriptionLarge:\nHidden SFDC Source : SFDCSource : Website\nHidden SFDC Source Type : SFDCSourceType : Form submit\nHidden SFDC Source Desc : SFDCSourceDesc :\nHtml form name: form HTML Name\n\nRequest link\nTemplate used:",
+            "Screenshot URLs":"https://drive.google.com/file/d/1BCBcx28i8gmqAe2Ymc3BS0vkbvE5HNq2/view?usp=sharing"
+        }
+    ]
+};
+
+FALLBACK["Web form validation"] = {
+    columns: ["Form Type", "Checklist"],
+    rows: [
+        {
+            "Form Type":"Flex Form",
+            "Checklist":"1. Verify the form is rendering correctly on desktop and mobile.\n2. Check all field validations are working.\n3. Test required field error messages.\n4. Verify form submission creates the correct record.\n5. Check thank-you page or redirect is working.\n6. Validate data is flowing to the correct database.\n7. Confirm auto-responder email is triggered on submission.\n8. Test the form with different browsers (Chrome, Safari, Firefox).\n9. Verify tracking pixels and UTM parameters are captured.\n10. Share the validation results with the marketer."
+        },
+        {
+            "Form Type":"Custom Form",
+            "Checklist":"1. Verify the form is rendering correctly on desktop and mobile.\n2. Check all field validations are working.\n3. Test required field error messages.\n4. Verify form submission creates the correct record.\n5. Check thank-you page or redirect is working.\n6. Validate data is flowing to the correct database.\n7. Confirm auto-responder email is triggered on submission.\n8. Test the form with different browsers (Chrome, Safari, Firefox).\n9. Verify tracking pixels and UTM parameters are captured.\n10. Share the validation results with the marketer."
+        }
+    ]
+};
+
+FALLBACK["Landing page creation"] = {
+    columns: ["Page Type", "Checklist"],
+    rows: [
+        {
+            "Page Type":"New landing page",
+            "Checklist":"1. Validate the landing page request.\n2. Confirm page copy and assets are provided.\n3. Check branding and layout requirements.\n4. Create the landing page.\n5. Add required form or CTA.\n6. Test desktop and mobile responsiveness.\n7. Validate tracking links and pixels.\n8. Send preview for approval."
+        },
+        {
+            "Page Type":"Landing page update",
+            "Checklist":"1. Validate the update request.\n2. Identify the existing landing page URL.\n3. Confirm exact content or assets to be updated.\n4. Make the requested updates.\n5. Check desktop and mobile layout.\n6. Validate links and CTA buttons.\n7. Send updated page preview for approval."
+        },
+        {
+            "Page Type":"Thank you page",
+            "Checklist":"1. Validate the thank you page request.\n2. Confirm redirect or confirmation message requirements.\n3. Create or update the thank you page.\n4. Add required CTA or download link.\n5. Validate page links.\n6. Test form submission redirect.\n7. Send preview for approval."
+        }
+    ]
+};
+
+FALLBACK["Form creation (webinar)"] = {
+    columns: ["Segment","Product","Region","Canvas","Emails","Segment count"],
+    rows: [
+        {
+            "Segment":"TAP",
+            "Product":"Webinar",
+            "Region":"Global",
+            "Canvas":"1. Add registration link to webinar platform\n2. Set up calendar invite automation\n3. Configure confirmation email template\n4. Test registration flow end to end",
+            "Emails":"Set up reminder email sequence\nConfigure post-webinar follow-up email",
+            "Segment count":"Verify webinar registration data flows to CRM"
+        }
+    ]
+};
+
+/* =====================================================
+   HELPERS
+   ===================================================== */
+
+function normalizeHeader(text) {
+    return String(text || "").replace(/^\uFEFF/, "").trim().toLowerCase();
+}
+
+function showPage(name) {
+    var pages = document.querySelectorAll(".screen");
+    for (var i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+    document.getElementById("page-" + name).classList.add("active");
+}
+
+function showError(msg) {
+    var el = document.getElementById("global-alert");
+    if (!msg) { el.style.display = "none"; return; }
+    el.innerText = msg;
+    el.className = "alert alert-error";
+    el.style.display = "block";
+}
+
+function getTabConfig(tabName) {
+    for (var i = 0; i < TABS.length; i++) {
+        if (TABS[i].name === tabName) return TABS[i];
+    }
+    return null;
+}
+
+function cleanSheetData(jsonData) {
+    var cleanedRows = [];
+    for (var i = 0; i < jsonData.length; i++) {
+        var row = jsonData[i];
+        var cleaned = {};
+        for (var key in row) {
+            if (Object.prototype.hasOwnProperty.call(row, key)) {
+                var k = String(key || "").replace(/^\uFEFF/, "").trim();
+                cleaned[k] = row[key];
+            }
+        }
+        cleanedRows.push(cleaned);
+    }
+    var cols = cleanedRows.length ? Object.keys(cleanedRows[0]) : [];
+    return { columns: cols, rows: cleanedRows };
+}
+
+function classifyColumns(columns) {
+    filterCols = [];
+    checklistCols = [];
+    for (var c = 0; c < columns.length; c++) {
+        var lower = normalizeHeader(columns[c]);
+        if (FILTER_NAMES.indexOf(lower) !== -1) {
+            filterCols.push(columns[c]);
+        } else {
+            checklistCols.push(columns[c]);
+        }
+    }
+}
+
+function getUnique(rows, col, filters) {
+    var seen = {}, result = [];
+    for (var i = 0; i < rows.length; i++) {
+        if (filters) {
+            var ok = true;
+            for (var key in filters) {
+                if (filters[key]) {
+                    var rv = String(rows[i][key] || "").trim().toLowerCase();
+                    if (rv !== filters[key].toLowerCase()) { ok = false; break; }
+                }
+            }
+            if (!ok) continue;
+        }
+        var val = String(rows[i][col] || "").trim();
+        if (val && !seen[val.toLowerCase()]) {
+            seen[val.toLowerCase()] = true;
+            result.push(val);
+        }
+    }
+    return result.sort();
+}
+
+function hideAllFilterDropdowns() {
+    for (var key in DROPDOWN_MAP) {
+        if (Object.prototype.hasOwnProperty.call(DROPDOWN_MAP, key)) {
+            document.getElementById(DROPDOWN_MAP[key].wrap).style.display = "none";
+        }
+    }
+}
+
+function resetAllSelects() {
+    document.getElementById("segment-select").innerHTML      = '<option value="">-- Select Segment --</option>';
+    document.getElementById("product-select").innerHTML      = '<option value="">-- Select Product --</option>';
+    document.getElementById("region-select").innerHTML       = '<option value="">-- Select Region --</option>';
+    document.getElementById("leadload-select").innerHTML     = '<option value="">-- Select Lead Load Type --</option>';
+    document.getElementById("landingpage-select").innerHTML  = '<option value="">-- Select Page Type --</option>';
+    document.getElementById("webformtype-select").innerHTML  = '<option value="">-- Select Web Form Type --</option>';
+    document.getElementById("formtype-select").innerHTML     = '<option value="">-- Select Form Type --</option>';
+}
+
+function goToFirstPage() {
+    currentChecklist = [];
+    selectedFilters = {};
+    currentType = "";
+    currentRows = [];
+    currentColumns = [];
+    filterCols = [];
+    checklistCols = [];
+    searchText = "";
+    accordionState = {};
+
+    document.getElementById("request-type").value = "";
+    document.getElementById("search-box").value = "";
+
+    hideAllFilterDropdowns();
+    resetAllSelects();
+    document.getElementById("btn-generate").style.display = "none";
+
+    showError("");
+    initRequestType();
+    showPage("select");
+}
+
+function initRequestType() {
+    var dd = document.getElementById("request-type");
+    dd.innerHTML = '<option value="">-- Select Request Type --</option>';
+    for (var i = 0; i < TABS.length; i++) {
+        var opt = document.createElement("option");
+        opt.value = TABS[i].name;
+        opt.innerText = TABS[i].name;
+        dd.appendChild(opt);
+    }
+    document.getElementById("page-title").innerText = "Select Request Type";
+    document.getElementById("info-box").style.display = "block";
+    document.getElementById("info-box").innerText = "Select a Request Type to load the checklist data.";
+}
+
+function normalizeSheetName(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function findWorkbookSheetName(workbook, requestedName) {
+    var requestedNormalized = normalizeSheetName(requestedName);
+
+    for (var i = 0; i < workbook.SheetNames.length; i++) {
+        if (workbook.SheetNames[i] === requestedName) {
+            return workbook.SheetNames[i];
+        }
+    }
+
+    for (var j = 0; j < workbook.SheetNames.length; j++) {
+        if (normalizeSheetName(workbook.SheetNames[j]) === requestedNormalized) {
+            return workbook.SheetNames[j];
+        }
+    }
+
+    return null;
+}
+
+/* =====================================================
+   LOAD TAB
+   ===================================================== */
+
+async function loadTab(tabName) {
+    hideAllFilterDropdowns();
+    document.getElementById("btn-generate").style.display = "none";
+    document.getElementById("search-box").value = "";
+    searchText = "";
+    accordionState = {};
+    document.getElementById("loading-text").innerText = "Loading " + tabName + " ...";
+    showPage("loading");
+    showError("");
+
+    try {
+        var data = null;
+
+        try {
+            var tabConfig = getTabConfig(tabName);
+
+            if (tabConfig) {
+                var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/export?format=xlsx";
+                var resp = await fetch(url);
+
+                if (resp.ok) {
+                    var buf = await resp.arrayBuffer();
+                    var wb = XLSX.read(buf, { type: "array" });
+
+                    var sheetName = findWorkbookSheetName(wb, tabName);
+
+                    if (!sheetName && wb.SheetNames.length === 1) {
+                        sheetName = wb.SheetNames[0];
+                    }
+
+                    if (!sheetName) {
+                        throw new Error("Could not find tab named: " + tabName);
+                    }
+
+                    var sheet = wb.Sheets[sheetName];
+                    var jsonData = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+                    if (jsonData.length > 0) {
+                        data = cleanSheetData(jsonData);
+                    }
+                }
+            }
+        } catch (e) {
+            console.log("Google Sheets fetch failed, using fallback:", e.message);
+        }
+
+        if (!data || !data.rows || !data.rows.length) {
+            if (FALLBACK[tabName]) {
+                data = FALLBACK[tabName];
+            } else {
+                throw new Error("No data found for: " + tabName);
+            }
+        }
+
+        currentRows = data.rows || [];
+        currentColumns = data.columns || [];
+        currentType = tabName;
+
+        classifyColumns(currentColumns);
+
+        if (filterCols.length === 0 || checklistCols.length === 0) {
+            if (FALLBACK[tabName]) {
+                data = FALLBACK[tabName];
+                currentRows = data.rows || [];
+                currentColumns = data.columns || [];
+                classifyColumns(currentColumns);
+            }
+        }
+
+        if (filterCols.length === 0 || checklistCols.length === 0) {
+            throw new Error("No valid columns found for: " + tabName);
+        }
+
+        selectedFilters = {};
+        showPage("select");
+        buildDropdowns();
+
+    } catch (err) {
+        showError("Error: " + err.message);
+        showPage("select");
+    }
+}
+
+/* =====================================================
+   BUILD DROPDOWNS
+   ===================================================== */
+
+function buildDropdowns() {
+    hideAllFilterDropdowns();
+
+    for (var c = 0; c < filterCols.length; c++) {
+        var col = filterCols[c];
+        var lower = normalizeHeader(col);
+        var map = DROPDOWN_MAP[lower];
+        if (!map) continue;
+
+        var sel = document.getElementById(map.sel);
+        var wrap = document.getElementById(map.wrap);
+
+        var filters = {};
+        for (var f = 0; f < c; f++) {
+            var prev = filterCols[f];
+            if (selectedFilters[prev]) filters[prev] = selectedFilters[prev];
+        }
+
+        var vals = getUnique(currentRows, col, filters);
+
+        if (vals.length === 0) {
+            wrap.style.display = "none";
+            continue;
+        }
+
+        sel.innerHTML = '<option value="">-- Select ' + col + ' --</option>';
+
+        for (var v = 0; v < vals.length; v++) {
+            var opt = document.createElement("option");
+            opt.value = vals[v];
+            opt.innerText = vals[v];
+            sel.appendChild(opt);
+        }
+
+        if (selectedFilters[col]) sel.value = selectedFilters[col];
+
+        wrap.style.display = "block";
+        sel.disabled = (c > 0 && !selectedFilters[filterCols[c - 1]]);
+    }
+
+    var allSet = true;
+
+    for (var i = 0; i < filterCols.length; i++) {
+        var cName = filterCols[i];
+        var m = DROPDOWN_MAP[normalizeHeader(cName)];
+        if (!m) continue;
+
+        var wrapEl = document.getElementById(m.wrap);
+
+        if (wrapEl.style.display !== "none" && !selectedFilters[cName]) {
+            allSet = false;
+            break;
+        }
+    }
+
+    var btn = document.getElementById("btn-generate");
+    btn.style.display = "block";
+    btn.disabled = !allSet;
+    btn.style.opacity = allSet ? "1" : "0.5";
+    btn.style.cursor = allSet ? "pointer" : "not-allowed";
+}
+
+function onFilterChange(idx) {
+    var col = filterCols[idx];
+    var lower = normalizeHeader(col);
+    var map = DROPDOWN_MAP[lower];
+
+    if (!map) return;
+
+    selectedFilters[col] = document.getElementById(map.sel).value;
+
+    for (var c = idx + 1; c < filterCols.length; c++) {
+        selectedFilters[filterCols[c]] = "";
+    }
+
+    buildDropdowns();
+}
+
+/* =====================================================
+   GENERATE CHECKLIST
+   ===================================================== */
+
+function generateChecklist() {
+    showError("");
+
+    var matching = [];
+
+    for (var i = 0; i < currentRows.length; i++) {
+        var row = currentRows[i];
+        var ok = true;
+
+        for (var c = 0; c < filterCols.length; c++) {
+            var col = filterCols[c];
+            var val = selectedFilters[col];
+
+            if (val) {
+                var rv = String(row[col] || "").trim().toLowerCase();
+
+                if (rv !== val.toLowerCase()) {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+
+        if (ok) matching.push(row);
+    }
+
+    if (matching.length === 0) {
+        showError("No data found for the selected filters.");
+        return;
+    }
+
+    currentChecklist = [];
+    accordionState = {};
+    var id = 1;
+
+    var boldPrefixes = [
+        "hidden sfdc", "hidden tracking", "hidden last sfdc", "hidden product",
+        "html form name", "request link", "template used"
+    ];
+
+    function isBoldLine(line) {
+        var lower = line.toLowerCase().trim();
+        lower = lower.replace(/^\d+[\.\)]\s*/, "").replace(/^[-→*•]\s*/, "").trim();
+
+        for (var i = 0; i < boldPrefixes.length; i++) {
+            if (lower.indexOf(boldPrefixes[i]) === 0) return true;
+        }
+
+        return false;
+    }
+
+    function findScreenshotColumn(columns) {
+        var possibleNames = [
+            "screenshot urls", "screenshot url", "screenshots", "screenshot",
+            "screenshot_urls", "screenshot_url", "image urls", "image url", "images"
+        ];
+
+        for (var c = 0; c < columns.length; c++) {
+            var colLower = normalizeHeader(columns[c]);
+
+            for (var n = 0; n < possibleNames.length; n++) {
+                if (colLower === possibleNames[n]) return columns[c];
+            }
+        }
+
+        return null;
+    }
+
+    var screenshotColName = findScreenshotColumn(currentColumns);
+
+    for (var r = 0; r < matching.length; r++) {
+        var row = matching[r];
+
+        var screenshotUrls = [];
+
+        if (screenshotColName && row[screenshotColName]) {
+            var raw = String(row[screenshotColName]).trim();
+            var parts = raw.split(/[\n,;]+/);
+
+            for (var s = 0; s < parts.length; s++) {
+                var url = parts[s].trim();
+
+                if (url && (url.indexOf("http") === 0 || url.indexOf("drive.google.com") !== -1)) {
+                    screenshotUrls.push(convertToImageUrl(url));
+                }
+            }
+        }
+
+        for (var c = 0; c < checklistCols.length; c++) {
+            var col = checklistCols[c];
+            var colLower = normalizeHeader(col);
+
+            var skipCols = [
+                "screenshot urls","screenshot url","screenshots","screenshot",
+                "screenshot_urls","screenshot_url","image urls","image url","images"
+            ];
+
+            if (skipCols.indexOf(colLower) !== -1) continue;
+
+            var cell = String(row[col] || "").trim();
+            if (!cell) continue;
+
+            var lines = cell.split("\n");
+            var normalLines = [];
+            var boldLines = [];
+
+            for (var li = 0; li < lines.length; li++) {
+                var rawLine = lines[li].trim();
+
+                if (!rawLine) continue;
+
+                if (isBoldLine(rawLine)) {
+                    boldLines.push(rawLine);
+                } else {
+                    normalLines.push(rawLine);
+                }
+            }
+
+            for (var n = 0; n < normalLines.length; n++) {
+                var text = normalLines[n]
+                    .replace(/^\d+[\.\)]\s*/, "")
+                    .replace(/^[-→*•]\s*/, "")
+                    .replace(/^\s+[-→]\s*/, "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+
+                if (text.length > 3) {
+                    currentChecklist.push({
+                        id: id++,
+                        text: text,
+                        category: col,
+                        completed: false,
+                        screenshots: [],
+                        isBoldSection: false
+                    });
+                }
+            }
+
+           if (boldLines.length > 0) {
+    for (var bl = 0; bl < boldLines.length; bl++) {
+        var boldText = boldLines[bl]
+            .replace(/^\d+[\.\)]\s*/, "")
+            .replace(/^[-→*•]\s*/, "")
+            .replace(/^\s+[-→]\s*/, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (boldText.length > 3) {
+            currentChecklist.push({
+                id: id++,
+                text: boldText,
+                category: col + " – Copy Details",
+                completed: false,
+                screenshots: [],
+                isBoldSection: false,
+                isBoldCopyItem: true
+            });
+        }
+    }
+}
+        }
+
+        if (screenshotUrls.length > 0) {
+            currentChecklist.push({
+                id: id++,
+                text: "Reference Screenshots (" + screenshotUrls.length + ")",
+                category: "Screenshots",
+                completed: false,
+                screenshots: screenshotUrls,
+                isBoldSection: false,
+                isScreenshotItem: true
+            });
+        }
+    }
+
+    if (currentChecklist.length === 0) {
+        showError("No checklist items found for this selection.");
+        return;
+    }
+
+    renderChecklist();
+}
+
+/* =====================================================
+   GOOGLE DRIVE URL HELPERS
+   ===================================================== */
+
+function convertToImageUrl(url) {
+    if (!url) return "";
+    url = url.trim();
+
+    if (url.match(/\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i)) return url;
+    if (url.indexOf("uc?export=view") !== -1) return url;
+    if (url.indexOf("uc?id=") !== -1) return url;
+
+    var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+
+    if (match) return "https://drive.google.com/uc?export=view&id=" + match[1];
+
+    return url;
+}
+
+function convertToPreviewUrl(url) {
+    if (!url) return "";
+    url = url.trim();
+
+    var match = url.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]+)/);
+
+    if (match) return "https://drive.google.com/file/d/" + match[1] + "/preview";
+
+    return url;
+}
+
+function convertToOriginalUrl(url) {
+    if (!url) return "";
+    url = url.trim();
+
+    var match = url.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]+)/);
+
+    if (match) return "https://drive.google.com/file/d/" + match[1] + "/view";
+
+    return url;
+}
+
+/* =====================================================
+   COPY BOLD CONTENT TO CLIPBOARD
+   ===================================================== */
+
+function copyBoldContent(containerId, btn) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+
+    var lines = el.querySelectorAll("div");
+    var parts = [];
+
+    for (var i = 0; i < lines.length; i++) {
+        var t = lines[i].innerText.trim();
+        if (t) parts.push(t);
+    }
+
+    var fullText = parts.join("\n");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(function() {
+            showCopyBtn(btn);
+        }).catch(function() {
+            fallbackCopy(fullText, btn);
+        });
+    } else {
+        fallbackCopy(fullText, btn);
+    }
+}
+function escapeHTML(value) {
+    return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function copySingleChecklistText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+            showCopyBtn(btn);
+        }).catch(function() {
+            fallbackCopy(text, btn);
+        });
+    } else {
+        fallbackCopy(text, btn);
+    }
+}
+
+function fallbackCopy(text, btn) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+
+    document.body.appendChild(ta);
+    ta.select();
+
+    try {
+        document.execCommand("copy");
+        showCopyBtn(btn);
+    } catch (e) {
+        alert("Copy failed. Please select and copy manually.");
+    }
+
+    document.body.removeChild(ta);
+}
+
+function showCopyBtn(btn) {
+    var orig = btn.innerHTML;
+
+    btn.innerHTML = "✅ Copied!";
+    btn.style.background = "#f0fdf4";
+    btn.style.borderColor = "#bbf7d0";
+    btn.style.color = "#166534";
+
+    setTimeout(function() {
+        btn.innerHTML = orig;
+        btn.style.background = "#f9fafb";
+        btn.style.borderColor = "#d1d5db";
+        btn.style.color = "#374151";
+    }, 2000);
+}
+
+/* =====================================================
+   RENDER CHECKLIST
+   ===================================================== */
+
+function renderChecklist() {
+    var pathHtml = "<strong>" + currentType + "</strong>";
+
+    for (var c = 0; c < filterCols.length; c++) {
+        var col = filterCols[c];
+        pathHtml += " &#9654; <strong>" + col + ":</strong> " + (selectedFilters[col] || "N/A");
+    }
+
+    document.getElementById("selection-path").innerHTML = pathHtml;
+    document.getElementById("item-count").innerText = currentChecklist.length + " items";
+
+    var container = document.getElementById("accordion-container");
+    container.innerHTML = "";
+
+    var cats = [], seen = {};
+
+    for (var i = 0; i < currentChecklist.length; i++) {
+        if (!seen[currentChecklist[i].category]) {
+            seen[currentChecklist[i].category] = true;
+            cats.push(currentChecklist[i].category);
+        }
+    }
+
+    var hasVisible = false;
+    var hasState = false;
+
+    for (var key in accordionState) {
+        hasState = true;
+        break;
+    }
+
+    for (var ci = 0; ci < cats.length; ci++) {
+        var catName = cats[ci];
+        var items = [];
+
+        for (var j = 0; j < currentChecklist.length; j++) {
+            if (currentChecklist[j].category !== catName) continue;
+            if (searchText && currentChecklist[j].text.toLowerCase().indexOf(searchText) === -1) continue;
+            items.push(currentChecklist[j]);
+        }
+
+        if (items.length === 0) continue;
+
+        hasVisible = true;
+
+        var done = 0;
+
+        for (var d = 0; d < items.length; d++) {
+            if (items[d].completed) done++;
+        }
+
+        var acc = document.createElement("div");
+        acc.className = "accordion";
+        acc.setAttribute("data-cat", catName);
+
+        if (!hasState || accordionState[catName]) {
+            acc.classList.add("open");
+            accordionState[catName] = true;
+        }
+
+        var hdr = document.createElement("div");
+        hdr.className = "accordion-header";
+        hdr.innerHTML =
+            '<div class="accordion-title">' +
+                '<span>' + catName + '</span>' +
+                '<span class="accordion-count">' + done + ' / ' + items.length + '</span>' +
+            '</div>' +
+            '<span class="accordion-arrow">&#9660;</span>';
+
+        hdr.addEventListener("click", (function(a, cn) {
+            return function(e) {
+                e.stopPropagation();
+                a.classList.toggle("open");
+                accordionState[cn] = a.classList.contains("open");
+            };
+        })(acc, catName));
+
+        var body = document.createElement("div");
+        body.className = "accordion-body";
+
+        for (var k = 0; k < items.length; k++) {
+            var item = items[k];
+            var div = document.createElement("div");
+
+            div.className = "checklist-item" + (item.completed ? " completed" : "");
+            div.setAttribute("data-item-id", item.id);
+
+            var textHtml = "";
+
+            if (item.isScreenshotItem) {
+                textHtml = '<span class="item-text" style="font-weight:bold;color:#2563eb;font-size:15px">📷 ' + item.text + '</span>';
+
+                for (var si = 0; si < item.screenshots.length; si++) {
+                    var imgUrl = item.screenshots[si];
+                    var previewUrl = convertToPreviewUrl(imgUrl);
+                    var originalUrl = convertToOriginalUrl(imgUrl);
+
+                    textHtml +=
+                        '<div style="margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#f9fafb">' +
+                            '<div style="padding:8px 12px;background:#f3f4f6;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">' +
+                                '<span style="font-size:13px;font-weight:bold;color:#374151">📸 Screenshot ' + (si+1) + '</span>' +
+                                '<a href="' + originalUrl + '" target="_blank" style="font-size:12px;color:#2563eb;text-decoration:none;padding:4px 10px;border:1px solid #2563eb;border-radius:4px;background:#eff6ff" onclick="event.stopPropagation()">🔗 Open in new tab</a>' +
+                            '</div>' +
+                            '<iframe src="' + previewUrl + '" style="width:100%;height:400px;border:none" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>' +
+                        '</div>';
+                }
+
+} else if (item.isBoldCopyItem) {
+    textHtml =
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%">' +
+            '<span class="item-text" style="font-weight:bold;color:#374151;line-height:1.6">' +
+                escapeHTML(item.text) +
+            '</span>' +
+            '<button type="button" class="single-copy-btn" ' +
+                'style="font-size:12px;padding:4px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;cursor:pointer;white-space:nowrap;color:#374151">' +
+                '📋 Copy' +
+            '</button>' +
+        '</div>';
+                
+            } else if (item.isBoldSection) {
+                var boldLines = item.text.split("\n");
+                var copyId = "bold-content-" + item.id;
+
+                textHtml =
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+                        '<span style="font-weight:bold;color:#374151;font-size:14px">📋 Hidden Fields & Details</span>' +
+                        '<button type="button" class="copy-btn" style="font-size:12px;padding:4px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:#374151">' +
+                            '📋 Copy' +
+                        '</button>' +
+                    '</div>' +
+                    '<div id="' + copyId + '" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px;font-size:13px;line-height:1.8">';
+
+                for (var bi = 0; bi < boldLines.length; bi++) {
+                    textHtml += '<div style="font-weight:bold;margin-bottom:2px">' + boldLines[bi] + '</div>';
+                }
+
+                textHtml += '</div>';
+
+            } else {
+                textHtml = '<span class="item-text">' + item.text + '</span>';
+            }
+
+            div.innerHTML =
+                '<span class="icon">' + (item.completed ? "✓" : "○") + '</span>' +
+                '<div style="flex:1">' + textHtml + '</div>';
+
+            if (item.isBoldSection) {
+                var copyBtn = div.querySelector(".copy-btn");
+                var copyTarget = "bold-content-" + item.id;
+
+                if (copyBtn) {
+                    copyBtn.addEventListener("click", (function(ct, cb) {
+                        return function(e) {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            copyBoldContent(ct, cb);
+                        };
+                    })(copyTarget, copyBtn));
+                }
+            }
+            /* Attach copy button click handler for single bold copy checkpoints */
+if (item.isBoldCopyItem) {
+    var singleCopyBtn = div.querySelector(".single-copy-btn");
+    var singleCopyText = item.text;
+
+    if (singleCopyBtn) {
+        singleCopyBtn.addEventListener("click", (function(txt, btn) {
+            return function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                copySingleChecklistText(txt, btn);
+            };
+        })(singleCopyText, singleCopyBtn));
+    }
+}
+
+            div.addEventListener("click", (function(itemId, divEl) {
+                return function(e) {
+                    if (
+                        e.target.tagName === "IMG" ||
+                        e.target.tagName === "A" ||
+                        e.target.tagName === "IFRAME" ||
+                        e.target.tagName === "BUTTON" ||
+                        e.target.closest("a") ||
+                        e.target.closest("button") ||
+                        e.target.closest("iframe")
+                    ) {
+                        return;
+                    }
+
+                    for (var x = 0; x < currentChecklist.length; x++) {
+                        if (currentChecklist[x].id === itemId) {
+                            currentChecklist[x].completed = !currentChecklist[x].completed;
+
+                            if (currentChecklist[x].completed) {
+                                divEl.classList.add("completed");
+                            } else {
+                                divEl.classList.remove("completed");
+                            }
+
+                            var iconEl = divEl.querySelector(".icon");
+
+                            if (iconEl) {
+                                iconEl.textContent = currentChecklist[x].completed ? "✓" : "○";
+                            }
+
+                            var accBody = divEl.parentElement;
+
+                            if (accBody) {
+                                var acc = accBody.parentElement;
+
+                                if (acc) {
+                                    var allItems = accBody.querySelectorAll(".checklist-item");
+                                    var total = allItems.length;
+                                    var doneCount = 0;
+
+                                    for (var ai = 0; ai < allItems.length; ai++) {
+                                        if (allItems[ai].classList.contains("completed")) doneCount++;
+                                    }
+
+                                    var countEl = acc.querySelector(".accordion-count");
+
+                                    if (countEl) {
+                                        countEl.textContent = doneCount + " / " + total;
+                                    }
+                                }
+                            }
+
+                            updateProgress();
+                            break;
+                        }
+                    }
+                };
+            })(item.id, div));
+
+            body.appendChild(div);
+        }
+
+        acc.appendChild(hdr);
+        acc.appendChild(body);
+        container.appendChild(acc);
+    }
+
+    if (!hasVisible) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af">No items match your search.</div>';
+    }
+
+    showPage("checklist");
+    updateProgress();
+}
+
+/* =====================================================
+   PROGRESS
+   ===================================================== */
+
+function updateProgress() {
+    var total = currentChecklist.length;
+    var done = 0;
+
+    for (var i = 0; i < currentChecklist.length; i++) {
+        if (currentChecklist[i].completed) done++;
+    }
+
+    var pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById("progress-text").innerText = "Progress: " + done + " of " + total;
+    document.getElementById("progress-pct").innerText = pct + "%";
+    document.getElementById("progress-fill").style.width = pct + "%";
+    document.getElementById("success-msg").style.display = (total > 0 && done === total) ? "block" : "none";
+}
+
+/* =====================================================
+   SEARCH / EXPAND / EXPORT
+   ===================================================== */
+
+function searchItems() {
+    searchText = document.getElementById("search-box").value.toLowerCase().trim();
+    renderChecklist();
+}
+
+function toggleAccordions(open) {
+    var accs = document.querySelectorAll(".accordion");
+
+    for (var i = 0; i < accs.length; i++) {
+        var catName = accs[i].getAttribute("data-cat");
+
+        if (open) {
+            accs[i].classList.add("open");
+        } else {
+            accs[i].classList.remove("open");
+        }
+
+        if (catName) accordionState[catName] = open;
+    }
+}
+
+function exportChecklist() {
+    var txt = "Request Checklist\n";
+    txt += "Request Type: " + currentType + "\n";
+
+    for (var c = 0; c < filterCols.length; c++) {
+        txt += filterCols[c] + ": " + (selectedFilters[filterCols[c]] || "N/A") + "\n";
+    }
+
+    var done = 0;
+
+    for (var i = 0; i < currentChecklist.length; i++) {
+        if (currentChecklist[i].completed) done++;
+    }
+
+    txt += "Progress: " + done + "/" + currentChecklist.length + "\n\n";
+
+    var cats = [], seen = {};
+
+    for (var j = 0; j < currentChecklist.length; j++) {
+        if (!seen[currentChecklist[j].category]) {
+            seen[currentChecklist[j].category] = true;
+            cats.push(currentChecklist[j].category);
+        }
+    }
+
+    for (var k = 0; k < cats.length; k++) {
+        txt += "=== " + cats[k] + " ===\n";
+
+        for (var m = 0; m < currentChecklist.length; m++) {
+            if (currentChecklist[m].category !== cats[k]) continue;
+
+            txt += (currentChecklist[m].completed ? "  [x] " : "  [ ] ") + currentChecklist[m].text + "\n";
+        }
+
+        txt += "\n";
+    }
+
+    var blob = new Blob([txt], { type: "text/plain" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+
+    a.href = url;
+    a.download = "checklist.txt";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+/* =====================================================
+   EVENT HANDLERS
+   ===================================================== */
+
+function makeChangeHandler(colNames) {
+    if (!Array.isArray(colNames)) {
+        colNames = [colNames];
+    }
+
+    return function() {
+        var idx = -1;
+
+        for (var i = 0; i < filterCols.length; i++) {
+            var normalized = normalizeHeader(filterCols[i]);
+
+            if (colNames.indexOf(normalized) !== -1) {
+                idx = i;
+                break;
+            }
+        }
+
+        if (idx !== -1) {
+            onFilterChange(idx);
+        }
+    };
+}
+
+document.getElementById("request-type").addEventListener("change", function() {
+    if (this.value) loadTab(this.value);
+});
+
+document.getElementById("segment-select").addEventListener("change", makeChangeHandler("segment"));
+document.getElementById("product-select").addEventListener("change", makeChangeHandler("product"));
+document.getElementById("region-select").addEventListener("change", makeChangeHandler("region"));
+
+document.getElementById("leadload-select").addEventListener("change", makeChangeHandler([
+    "lead load",
+    "lead load type"
+]));
+
+document.getElementById("landingpage-select").addEventListener("change", makeChangeHandler([
+    "page type",
+    "landing page creation",
+    "landing page",
+    "landing page type"
+]));
+
+document.getElementById("webformtype-select").addEventListener("change", makeChangeHandler("web form type"));
+document.getElementById("formtype-select").addEventListener("change", makeChangeHandler("form type"));
+
+/* =====================================================
+   START
+   ===================================================== */
+
+goToFirstPage();
+</script>
+</body>
+</html>
